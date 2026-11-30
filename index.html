@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarPool — Geo-Located Car Group-Buying Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ================= LOGIN VIEW ================= -->
+  <section id="login-view" class="login-shell">
+    <div class="login-hero">
+      <div>
+        <div class="brand-logo" style="color: #ffffff;">
+          <div class="brand-icon" style="background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>
+          </div>
+          <span>CarPool</span>
+          <span class="pill" style="background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(110,231,183,0.35);">B2C2B Fleet Co-op</span>
+        </div>
+
+        <h1 style="font-size: 40px; line-height: 1.15; margin-top: 42px; max-width: 520px;">
+          Group up locally. Unlock fleet-level car prices.
+        </h1>
+        <p style="color: #cbd5e1; font-size: 16px; margin-top: 16px; max-width: 500px; line-height: 1.6;">
+          A hyper-local automotive marketplace pooling city &amp; RTO-zone buyers into guaranteed bulk orders that authorized dealerships bid to win.
+        </p>
+
+        <div class="login-hero-stats">
+          <div class="hero-stat-box">
+            <div class="text-xs" style="color: #94a3b8;">Avg. Buyer Savings</div>
+            <div class="font-display text-xl font-bold tabular" style="color: #6ee7b7; margin-top: 4px;">₹58,000+</div>
+          </div>
+          <div class="hero-stat-box">
+            <div class="text-xs" style="color: #94a3b8;">Refundable Token</div>
+            <div class="font-display text-xl font-bold tabular" style="margin-top: 4px;">100% Escrow</div>
+          </div>
+          <div class="hero-stat-box">
+            <div class="text-xs" style="color: #94a3b8;">Active RTO Zones</div>
+            <div class="font-display text-xl font-bold tabular" style="margin-top: 4px;">4 Cities • 59 Dealers</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs" style="color: #94a3b8; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 18px;">
+        <span>Zero Dealership Haggling • Instant Loan Pre-Approval</span>
+        <span>Static Design Prototype • 3 Roles</span>
+      </div>
+    </div>
+
+    <div class="login-panel">
+      <div class="login-card">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-bold">Sign in to CarPool</h2>
+            <p class="text-sm text-muted mt-1">Select your role to enter the portal</p>
+          </div>
+          <span class="pill pill-emerald">Demo Ready</span>
+        </div>
+
+        <div class="role-selector" role="tablist" aria-label="User Role">
+          <button type="button" class="role-tab active" data-role="buyer" onclick="selectLoginRole('buyer')">
+            <span>Normal User</span>
+            <small>Car Buyer</small>
+          </button>
+          <button type="button" class="role-tab" data-role="dealer" onclick="selectLoginRole('dealer')">
+            <span>Dealer</span>
+            <small>Bid &amp; Fulfill</small>
+          </button>
+          <button type="button" class="role-tab" data-role="admin" onclick="selectLoginRole('admin')">
+            <span>Admin</span>
+            <small>All Modules</small>
+          </button>
+        </div>
+
+        <form id="login-form" onsubmit="handleLoginSubmit(event)">
+          <div class="mb-3">
+            <label class="field-label" for="login-email">Email or Mobile</label>
+            <input id="login-email" class="input" type="text" required value="rohan.kulkarni@gmail.com" />
+          </div>
+          <div class="mb-3">
+            <label class="field-label" for="login-password">Password / OTP</label>
+            <input id="login-password" class="input" type="password" required value="demo@1234" />
+          </div>
+
+          <div id="login-role-hint" class="card mb-4" style="padding: 12px 14px; background: var(--bg-canvas);">
+            <div class="text-xs font-semibold text-primary">Buyer Portal Access</div>
+            <div class="text-xs text-secondary mt-1">
+              Includes Location &amp; Zone Onboarding, Car Discovery + Segment Pools, Live Pool Dashboard, ₹5,000 Token Lock, and Deal Unlock.
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg w-full">
+            Sign in as <span id="login-btn-role-label">Normal User (Buyer)</span> →
+          </button>
+        </form>
+
+        <div class="mt-5" style="border-top: 1px solid var(--border); padding-top: 16px;">
+          <div class="text-xs font-semibold text-muted mb-2">One-Click Role Launch (Static Demo)</div>
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-outline btn-sm" onclick="quickLogin('buyer')">Login as Buyer</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="quickLogin('dealer')">Login as Dealer</button>
+            <button type="button" class="btn btn-navy btn-sm" onclick="quickLogin('admin')">Login as Admin (All Modules)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= AUTHENTICATED APP SHELL ================= -->
+  <section id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="flex items-center gap-4">
+        <div class="brand-logo" style="cursor: pointer;" onclick="goHomeForRole()">
+          <div class="brand-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>
+          </div>
+          <span>CarPool</span>
+        </div>
+
+        <span id="topbar-role-badge" class="pill pill-navy">BUYER</span>
+
+        <button type="button" id="topbar-zone-pill" class="pill pill-slate" style="cursor: pointer;" onclick="openZoneQuickSwitch()">
+          <span>📍 Pune • 411036 (Western Suburbs • MH-12)</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="admin-quick-switcher" class="hidden flex items-center gap-2">
+          <span class="text-xs text-muted font-semibold">Admin Quick View:</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="navigate('admin-overview')">Control Tower</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="navigate('buyer-discover')">Buyer Module</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="navigate('dealer-rfqs')">Dealer Module</button>
+        </div>
+
+        <div class="flex items-center gap-2" style="padding-left: 12px; border-left: 1px solid var(--border);">
+          <div class="text-right">
+            <div id="topbar-user-name" class="text-xs font-bold">Rohan Kulkarni</div>
+            <div id="topbar-user-sub" class="text-xs text-muted">Buyer • Pune West</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="logout()">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <aside id="sidebar" class="sidebar"></aside>
+      <main id="main-content" class="main-content"></main>
+    </div>
+  </section>
+
+  <!-- ================= MODAL & TOAST ROOTS ================= -->
+  <div id="modal-root" class="hidden"></div>
+  <div id="toast-root" class="hidden"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

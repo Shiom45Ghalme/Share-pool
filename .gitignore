@@ -1,0 +1,4 @@
+# Exclude local Antigravity MCP config containing API keys
+.agents/
+.DS_Store
+Thumbs.db
