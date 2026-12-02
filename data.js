@@ -327,5 +327,63 @@ window.CARPOOL_DATA = {
       poolStatus: 'Dream Car Watchlist',
       updatedAt: '2 days ago'
     }
-  ]
+  ],
+
+  weeklyAuction: {
+    cycleTitle: 'Week #48 Mega Fleet Reverse Auction',
+    endsAt: 'Sunday, 8:00 PM IST',
+    closesIn: '02d : 14h : 22m',
+    lots: [
+      {
+        id: 'wa-1',
+        model: 'Tata Nexon Creative+ S',
+        variant: '1.2L Turbo DCA Petrol',
+        zoneId: 'pune-west',
+        committedBuyers: 14,
+        showroomPrice: 1245000,
+        currentLowestBid: 1172500,
+        leadingDealer: 'Garve Tata Motors',
+        perks: 'Free 3-Yr Extended Warranty + 7-Day Delivery',
+        status: 'Live Bidding',
+        joinedByCurrentUser: false,
+        bids: [
+          { dealer: 'Garve Tata Motors', price: 1172500, time: '18 mins ago' },
+          { dealer: 'Panchjanya Tata', price: 1185000, time: '1 hr ago' }
+        ]
+      },
+      {
+        id: 'wa-2',
+        model: 'Hyundai Creta SX Tech',
+        variant: '1.5L MPi IVT',
+        zoneId: 'pune-west',
+        committedBuyers: 11,
+        showroomPrice: 1680000,
+        currentLowestBid: 1592000,
+        leadingDealer: 'Kothari Hyundai',
+        perks: 'Zero Handling Fee + Ceramic Coating',
+        status: 'Live Bidding',
+        joinedByCurrentUser: false,
+        bids: [
+          { dealer: 'Kothari Hyundai', price: 1592000, time: '42 mins ago' },
+          { dealer: 'Garve Hyundai Fleet', price: 1605000, time: '3 hrs ago' }
+        ]
+      },
+      {
+        id: 'wa-3',
+        model: 'Mahindra XUV 3XO AX5',
+        variant: '1.2L TCMPFi AT',
+        zoneId: 'mumbai-central',
+        committedBuyers: 9,
+        showroomPrice: 1190000,
+        currentLowestBid: 1135000,
+        leadingDealer: 'Sahyadri Motors Mahindra',
+        perks: 'Free Accessory Kit + Express RTO',
+        status: 'Closing Soon',
+        joinedByCurrentUser: false,
+        bids: [
+          { dealer: 'Sahyadri Motors Mahindra', price: 1135000, time: '1 hr ago' }
+        ]
+      }
+    ]
+  }
 };

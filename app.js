@@ -302,9 +302,16 @@ function getSidebarSections() {
     ]
   };
 
-  if (state.currentRole === 'buyer') return [buyerSection];
-  if (state.currentRole === 'dealer') return [dealerSection];
-  return [adminSection, buyerSection, dealerSection];
+  const weeklyAuctionSection = {
+    title: 'Auctions',
+    items: [
+      { id: 'weekly-auction', label: 'Weekly Auction', badge: 'LIVE' }
+    ]
+  };
+
+  if (state.currentRole === 'buyer') return [buyerSection, weeklyAuctionSection];
+  if (state.currentRole === 'dealer') return [dealerSection, weeklyAuctionSection];
+  return [adminSection, weeklyAuctionSection, buyerSection, dealerSection];
 }
 
 function renderSidebar() {
@@ -341,6 +348,7 @@ function renderRoute() {
     'buyer-checkout': renderBuyerCheckout,
     'buyer-unlock': renderBuyerUnlock,
     'buyer-my-pools': renderBuyerMyPools,
+    'weekly-auction': renderWeeklyAuction,
     'dealer-overview': renderDealerOverview,
     'dealer-rfqs': renderDealerRfqs,
     'dealer-allocations': renderDealerAllocations,
@@ -1213,6 +1221,219 @@ function renderBuyerMyPools() {
       }).join('')}
     </div>
   `;
+}
+
+// ---------------- WEEKLY AUCTION MODULE (ALL ROLES) ----------------
+function renderWeeklyAuction() {
+  const wa = DATA.weeklyAuction;
+  const totalBuyers = wa.lots.reduce((sum, l) => sum + l.committedBuyers, 0);
+  const role = state.currentRole;
+
+  return `
+    <div class="card card-highlight-navy mb-5">
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <span class="pill" style="background: rgba(16,185,129,0.22); color: #6ee7b7; border: 1px solid rgba(110,231,183,0.4);">
+            ⏱ LIVE WEEKLY REVERSE AUCTION
+          </span>
+          <h1 class="text-2xl font-bold mt-2">${wa.cycleTitle}</h1>
+          <p class="text-sm mt-1" style="color: #cbd5e1;">
+            Every week, pooled city buyers compete for the lowest binding dealer on-road price. Closes ${wa.endsAt}.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="hero-stat-box" style="min-width: 170px;">
+            <div class="text-xs" style="color: #94a3b8;">Time Remaining</div>
+            <div class="font-display text-xl font-bold tabular" style="color: #6ee7b7;">${wa.closesIn}</div>
+          </div>
+          <div class="hero-stat-box" style="min-width: 140px;">
+            <div class="text-xs" style="color: #94a3b8;">Weekly Buyers</div>
+            <div class="font-display text-xl font-bold tabular">${totalBuyers} Joined</div>
+          </div>
+          ${role === 'admin' ? `<button type="button" class="btn btn-emerald" onclick="openNewWeeklyLotModal()">+ Schedule Weekly Lot</button>` : ''}
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      ${wa.lots.map(lot => {
+        const savings = lot.showroomPrice - lot.currentLowestBid;
+        const z = getZone(lot.zoneId);
+        const isClosed = lot.status === 'Awarded';
+        return `
+          <div class="card card-hover flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="pill ${isClosed ? 'pill-navy' : (lot.status === 'Closing Soon' ? 'pill-amber' : 'pill-emerald')}">${lot.status}</span>
+                <span class="text-xs text-muted">${lot.committedBuyers} Buyers</span>
+              </div>
+              <h3 class="text-lg font-bold mt-3">${lot.model}</h3>
+              <p class="text-xs text-muted">${lot.variant} • ${z.zoneName} (${z.rto})</p>
+
+              <div class="card mt-3" style="padding: 12px; background: var(--bg-canvas);">
+                <div class="flex justify-between text-xs">
+                  <span class="text-muted">Showroom On-Road</span>
+                  <span class="strike tabular">${inr(lot.showroomPrice)}</span>
+                </div>
+                <div class="flex justify-between items-center mt-2">
+                  <span class="text-xs font-semibold text-secondary">Lowest Weekly Bid</span>
+                  <span class="font-display text-xl font-bold text-emerald tabular">${inr(lot.currentLowestBid)}</span>
+                </div>
+                <div class="flex justify-between items-center mt-1">
+                  <span class="text-xs text-muted">Leading: <strong>${lot.leadingDealer}</strong></span>
+                  <span class="pill pill-emerald" style="font-size:11px;">Save ${inr(savings)}</span>
+                </div>
+              </div>
+
+              <div class="text-xs text-secondary mt-3">🎁 ${lot.perks}</div>
+
+              <div class="mt-3" style="border-top: 1px solid var(--border); padding-top: 10px;">
+                <div class="text-xs font-bold text-muted mb-1">RECENT BIDS (${lot.bids.length})</div>
+                ${lot.bids.slice(0, 2).map(b => `
+                  <div class="flex justify-between text-xs mt-1">
+                    <span>${b.dealer}</span>
+                    <span class="font-semibold tabular">${inr(b.price)} <span class="text-muted">(${b.time})</span></span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="flex-col gap-2 mt-4">
+              ${(role === 'buyer' || role === 'admin') ? `
+                <button type="button" class="btn ${lot.joinedByCurrentUser ? 'btn-emerald' : 'btn-primary'} w-full" ${isClosed ? 'disabled' : ''} onclick="joinWeeklyLot('${lot.id}')">
+                  ${lot.joinedByCurrentUser ? '✓ Joined This Week\'s Lot' : 'Join Weekly Auction Lot →'}
+                </button>
+              ` : ''}
+              ${(role === 'dealer' || role === 'admin') ? `
+                <button type="button" class="btn btn-navy w-full" ${isClosed ? 'disabled' : ''} onclick="openWeeklyBidModal('${lot.id}')">
+                  Place Lower Weekly Bid →
+                </button>
+              ` : ''}
+              ${role === 'admin' ? `
+                <button type="button" class="btn btn-outline btn-sm w-full" ${isClosed ? 'disabled' : ''} onclick="awardWeeklyLot('${lot.id}')">
+                  ${isClosed ? '✓ Weekly Winner Awarded' : 'Award & Close Lot'}
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function joinWeeklyLot(lotId) {
+  const lot = DATA.weeklyAuction.lots.find(l => l.id === lotId);
+  if (!lot) return;
+  if (!lot.joinedByCurrentUser) {
+    lot.joinedByCurrentUser = true;
+    lot.committedBuyers += 1;
+    renderRoute();
+    showToast(`Joined Weekly Auction for ${lot.model}!`);
+  }
+}
+
+function openWeeklyBidModal(lotId) {
+  const lot = DATA.weeklyAuction.lots.find(l => l.id === lotId);
+  if (!lot) return;
+  openModal(`
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-bold">Place Weekly Reverse Bid — ${lot.model}</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <p class="text-sm text-secondary mb-3">Current lowest weekly bid is <strong>${inr(lot.currentLowestBid)}</strong> by ${lot.leadingDealer}. Beat it to take the lead!</p>
+    <form onsubmit="submitWeeklyBid(event, '${lot.id}')">
+      <div class="mb-3">
+        <label class="field-label">Your Binding On-Road Bid (₹)</label>
+        <input id="wa-bid-price" class="input" type="number" required max="${lot.currentLowestBid - 1000}" value="${lot.currentLowestBid - 10000}" />
+      </div>
+      <div class="mb-4">
+        <label class="field-label">Included Weekly Perks</label>
+        <input id="wa-bid-perks" class="input" required value="${lot.perks}" />
+      </div>
+      <div class="flex justify-between gap-2">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-emerald">Submit Weekly Bid</button>
+      </div>
+    </form>
+  `);
+}
+
+function submitWeeklyBid(e, lotId) {
+  e.preventDefault();
+  const lot = DATA.weeklyAuction.lots.find(l => l.id === lotId);
+  const price = Number(document.getElementById('wa-bid-price').value);
+  const perks = document.getElementById('wa-bid-perks').value.trim();
+  if (!lot || !price) return;
+  const dealerName = state.currentRole === 'dealer' ? 'Garve Tata Motors' : 'Admin Test Dealership';
+  lot.currentLowestBid = price;
+  lot.leadingDealer = dealerName;
+  lot.perks = perks;
+  lot.bids.unshift({ dealer: dealerName, price, time: 'Just now' });
+  closeModal();
+  renderRoute();
+  showToast(`New lowest weekly bid ${inr(price)} placed for ${lot.model}!`);
+}
+
+function awardWeeklyLot(lotId) {
+  const lot = DATA.weeklyAuction.lots.find(l => l.id === lotId);
+  if (!lot) return;
+  lot.status = 'Awarded';
+  renderRoute();
+  showToast(`Awarded Weekly Auction lot (${lot.model}) to ${lot.leadingDealer}!`);
+}
+
+function openNewWeeklyLotModal() {
+  openModal(`
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-bold">Schedule New Weekly Auction Lot</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <form onsubmit="createWeeklyLot(event)">
+      <div class="mb-3">
+        <label class="field-label">Car Model</label>
+        <input id="wa-new-model" class="input" required placeholder="e.g. Kia Seltos HTX" />
+      </div>
+      <div class="grid-2 mb-3">
+        <div>
+          <label class="field-label">Showroom Price (₹)</label>
+          <input id="wa-new-showroom" class="input" type="number" required value="1540000" />
+        </div>
+        <div>
+          <label class="field-label">Starting Bid Cap (₹)</label>
+          <input id="wa-new-bid" class="input" type="number" required value="1475000" />
+        </div>
+      </div>
+      <div class="flex justify-between gap-2">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add to Weekly Auction</button>
+      </div>
+    </form>
+  `);
+}
+
+function createWeeklyLot(e) {
+  e.preventDefault();
+  const model = document.getElementById('wa-new-model').value.trim();
+  const showroomPrice = Number(document.getElementById('wa-new-showroom').value) || 1500000;
+  const currentLowestBid = Number(document.getElementById('wa-new-bid').value) || 1450000;
+  DATA.weeklyAuction.lots.unshift({
+    id: 'wa-' + Date.now(),
+    model,
+    variant: 'Weekly Fleet Batch',
+    zoneId: state.selectedZoneId,
+    committedBuyers: 5,
+    showroomPrice,
+    currentLowestBid,
+    leadingDealer: 'Authorized Zone Dealer',
+    perks: 'Priority 7-Day Delivery + Free Accessories',
+    status: 'Live Bidding',
+    joinedByCurrentUser: false,
+    bids: [{ dealer: 'Authorized Zone Dealer', price: currentLowestBid, time: 'Just now' }]
+  });
+  closeModal();
+  renderRoute();
+  showToast(`Added ${model} to Week #48 Auction!`);
 }
 
 // ---------------- DEALER PORTAL ----------------
