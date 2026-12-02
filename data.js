@@ -265,5 +265,67 @@ window.CARPOOL_DATA = {
     { id: 'ESC-9922', buyer: 'Sneha Deshmukh', pool: 'Tata Nexon Creative+ S', amount: 5000, method: 'UPI (PhonePe)', loanPreApproved: '₹10.8L @ 8.75%', status: 'Locked in Nodal Escrow' },
     { id: 'ESC-9923', buyer: 'Siddharth Rao', pool: 'Hyundai Creta SX Tech', amount: 5000, method: 'NetBanking (HDFC)', loanPreApproved: '₹14.2L @ 8.50%', status: 'Locked in Nodal Escrow' },
     { id: 'ESC-9924', buyer: 'Tanvi Kale', pool: 'Mahindra XUV 3XO AX5', amount: 5000, method: 'Credit Card', loanPreApproved: 'Not Opted', status: 'Refundable Hold' }
+  ],
+
+  dreamCarCatalog: [
+    'Tata Nexon Creative+ S',
+    'Hyundai Creta SX Tech',
+    'Mahindra XUV 3XO AX5',
+    'Kia Seltos HTX',
+    'Maruti Suzuki Grand Vitara Alpha',
+    'Honda Elevate ZX CVT',
+    'Tata Harrier Fearless+',
+    'Mahindra Scorpio-N Z8L'
+  ],
+
+  normalUsers: [
+    {
+      id: 'u1',
+      name: 'Rohan Kulkarni',
+      email: 'rohan.kulkarni@gmail.com',
+      phone: '+91 98230 11223',
+      zoneId: 'pune-west',
+      dreamCar: 'Tata Nexon Creative+ S',
+      dreamVariant: '1.2L Turbo DCA Petrol',
+      dreamBudget: '₹12L–₹14L',
+      poolStatus: 'Pool Joined (7/10)',
+      updatedAt: 'Today'
+    },
+    {
+      id: 'u2',
+      name: 'Sneha Deshmukh',
+      email: 'sneha.d@gmail.com',
+      phone: '+91 98501 44512',
+      zoneId: 'pune-west',
+      dreamCar: 'Hyundai Creta SX Tech',
+      dreamVariant: '1.5L MPi IVT',
+      dreamBudget: '₹16L–₹18L',
+      poolStatus: 'Token Locked (₹5,000)',
+      updatedAt: '2 hrs ago'
+    },
+    {
+      id: 'u3',
+      name: 'Siddharth Rao',
+      email: 'siddharth.rao@gmail.com',
+      phone: '+91 97654 33210',
+      zoneId: 'mumbai-central',
+      dreamCar: 'Kia Seltos HTX',
+      dreamVariant: '1.5L Petrol IVT',
+      dreamBudget: '₹15L–₹17L',
+      poolStatus: 'Dream Car Watchlist',
+      updatedAt: 'Yesterday'
+    },
+    {
+      id: 'u4',
+      name: 'Ananya Verma',
+      email: 'ananya.v@gmail.com',
+      phone: '+91 99100 77821',
+      zoneId: 'bengaluru-east',
+      dreamCar: 'Tata Harrier Fearless+',
+      dreamVariant: '2.0L Kryotec AT',
+      dreamBudget: '₹22L–₹26L',
+      poolStatus: 'Dream Car Watchlist',
+      updatedAt: '2 days ago'
+    }
   ]
 };

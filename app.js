@@ -6,8 +6,10 @@ const state = {
   loginRole: 'buyer',
   currentRole: null, // 'buyer' | 'dealer' | 'admin'
   currentRoute: 'buyer-location',
+  currentBuyerId: 'u1',
   selectedZoneId: 'pune-west',
   selectedPoolId: 'pool-nexon',
+  adminUserFilter: '',
   filters: {
     segment: 'All',
     fuel: 'All',
@@ -22,6 +24,28 @@ const state = {
   deliveryBookings: {},
   pdiReady: { 'Rohan Kulkarni': true, 'Sneha Deshmukh': true }
 };
+
+function loadNormalUsers() {
+  try {
+    const saved = localStorage.getItem('carpool_normal_users_v1');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length) DATA.normalUsers = parsed;
+    }
+  } catch (e) { /* ignore storage errors */ }
+}
+
+function saveNormalUsers() {
+  try {
+    localStorage.setItem('carpool_normal_users_v1', JSON.stringify(DATA.normalUsers));
+  } catch (e) { /* ignore storage errors */ }
+}
+
+function getCurrentBuyer() {
+  return DATA.normalUsers.find(u => u.id === state.currentBuyerId) || DATA.normalUsers[0];
+}
+
+loadNormalUsers();
 
 // ---------------- HELPERS ----------------
 function inr(num) {
@@ -142,6 +166,32 @@ function selectLoginRole(role) {
 
 function handleLoginSubmit(e) {
   e.preventDefault();
+  if (state.loginRole === 'buyer') {
+    const input = (document.getElementById('login-email').value || '').trim();
+    if (input) {
+      let existing = DATA.normalUsers.find(u => u.email.toLowerCase() === input.toLowerCase() || u.phone === input);
+      if (!existing) {
+        const displayName = input.includes('@')
+          ? input.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+          : input;
+        existing = {
+          id: 'u-' + Date.now(),
+          name: displayName,
+          email: input.includes('@') ? input : `${displayName.toLowerCase().replace(/\s+/g, '.')}@carpool.in`,
+          phone: input.includes('@') ? '+91 98000 00000' : input,
+          zoneId: state.selectedZoneId,
+          dreamCar: 'Not Chosen Yet',
+          dreamVariant: '—',
+          dreamBudget: '—',
+          poolStatus: 'Signed Up',
+          updatedAt: 'Just now'
+        };
+        DATA.normalUsers.unshift(existing);
+        saveNormalUsers();
+      }
+      state.currentBuyerId = existing.id;
+    }
+  }
   quickLogin(state.loginRole);
 }
 
@@ -157,8 +207,9 @@ function quickLogin(role) {
   badge.textContent = prof.badge;
   badge.className = `pill ${prof.badgeClass}`;
 
-  document.getElementById('topbar-user-name').textContent = prof.name;
-  document.getElementById('topbar-user-sub').textContent = prof.sub;
+  const buyer = role === 'buyer' ? getCurrentBuyer() : null;
+  document.getElementById('topbar-user-name').textContent = buyer ? buyer.name : prof.name;
+  document.getElementById('topbar-user-sub').textContent = buyer ? `Normal User • ${getZone(buyer.zoneId).city}` : prof.sub;
 
   const adminSwitcher = document.getElementById('admin-quick-switcher');
   adminSwitcher.classList.toggle('hidden', role !== 'admin');
@@ -404,6 +455,7 @@ function detectGpsMock() {
 // ---------------- BUYER SCREEN 2: CAR SELECTION & DISCOVERY ----------------
 function renderBuyerDiscover() {
   const z = getZone();
+  const buyer = getCurrentBuyer();
   const modelPools = DATA.pools.filter(p => p.type === 'model').filter(p => {
     const segOk = state.filters.segment === 'All' || p.segment === state.filters.segment;
     const fuelOk = state.filters.fuel === 'All' || p.fuel === state.filters.fuel;
@@ -417,12 +469,24 @@ function renderBuyerDiscover() {
     <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
       <div>
         <h1 class="text-2xl font-bold">Active Car Pools in ${z.zoneName}</h1>
-        <p class="text-sm text-secondary mt-1">Join an existing local buyer pool or start a new one. All pools are RTO ${z.rto} aligned.</p>
+        <p class="text-sm text-secondary mt-1">Join an existing local buyer pool, start a new one, or choose your Dream Car.</p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex gap-2 flex-wrap">
         <button type="button" class="btn btn-outline" onclick="openZoneQuickSwitch()">📍 ${z.city} • ${z.pincode}</button>
+        <button type="button" class="btn btn-emerald" onclick="openDreamCarModal()">★ Choose Dream Car</button>
         <button type="button" class="btn btn-primary" onclick="openStartPoolModal()">+ Start a New Pool</button>
       </div>
+    </div>
+
+    <div class="card card-highlight-emerald flex items-center justify-between flex-wrap gap-3 mb-4" style="padding: 14px 18px;">
+      <div class="flex items-center gap-3 flex-wrap">
+        <span class="pill pill-emerald">★ Your Dream Car</span>
+        <div>
+          <span class="font-bold text-base">${buyer.dreamCar}</span>
+          <span class="text-xs text-secondary" style="margin-left: 8px;">${buyer.dreamVariant !== '—' ? buyer.dreamVariant : ''} ${buyer.dreamBudget !== '—' ? '• Budget: ' + buyer.dreamBudget : ''}</span>
+        </div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="openDreamCarModal()">Change / Enter Custom Dream Car</button>
     </div>
 
     <div class="card mb-5" style="padding: 14px 18px;">
@@ -484,9 +548,14 @@ function renderBuyerDiscover() {
               </div>
             </div>
 
-            <button type="button" class="btn btn-primary w-full mt-4" onclick="openPool('${p.id}')">
-              View Live Pool →
-            </button>
+            <div class="flex gap-2 mt-4">
+              <button type="button" class="btn btn-primary w-full" onclick="openPool('${p.id}')">
+                View Live Pool →
+              </button>
+              <button type="button" class="btn ${buyer.dreamCar === p.model ? 'btn-emerald' : 'btn-outline'} btn-sm" title="Choose as Dream Car" onclick="setDreamCarQuick('${p.model}', '${p.variant}', '${inr(p.showroomPrice)}')">
+                ${buyer.dreamCar === p.model ? '★ Dream' : '☆ Dream'}
+              </button>
+            </div>
           </div>
         `;
       }).join('') : `<div class="card" style="grid-column:1/-1; text-align:center; padding:32px;">No exact model pools match those filters. Try resetting filters or join a Segment Pool below.</div>`}
@@ -528,6 +597,68 @@ function setFilter(key, val) {
 function openPool(poolId) {
   state.selectedPoolId = poolId;
   navigate('buyer-pool');
+}
+
+function setDreamCarQuick(model, variant, budget) {
+  const buyer = getCurrentBuyer();
+  buyer.dreamCar = model;
+  buyer.dreamVariant = variant || 'Standard';
+  buyer.dreamBudget = budget || 'Flexible';
+  buyer.zoneId = state.selectedZoneId;
+  buyer.updatedAt = 'Just now';
+  saveNormalUsers();
+  renderRoute();
+  showToast(`Saved "${model}" as your Dream Car! Visible to Admin.`);
+}
+
+function openDreamCarModal() {
+  const buyer = getCurrentBuyer();
+  openModal(`
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-bold">Choose Your Dream Car</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <p class="text-sm text-secondary mb-3">Pick a popular model or type any custom car you want CarPool to source in your zone.</p>
+
+    <div class="mb-3">
+      <div class="text-xs font-bold text-muted mb-2">POPULAR MODELS</div>
+      <div class="flex gap-2 flex-wrap">
+        ${DATA.dreamCarCatalog.map(car => `
+          <button type="button" class="btn btn-sm ${buyer.dreamCar === car ? 'btn-emerald' : 'btn-outline'}" onclick="document.getElementById('dream-car-name').value='${car}'">${car}</button>
+        `).join('')}
+      </div>
+    </div>
+
+    <form onsubmit="saveDreamCarForm(event)">
+      <div class="mb-3">
+        <label class="field-label" for="dream-car-name">Dream Car Brand &amp; Model</label>
+        <input id="dream-car-name" class="input" required value="${buyer.dreamCar === 'Not Chosen Yet' ? '' : buyer.dreamCar}" placeholder="e.g. Mahindra Thar ROXX AX7L" />
+      </div>
+      <div class="grid-2 mb-4">
+        <div>
+          <label class="field-label" for="dream-car-variant">Preferred Variant / Fuel</label>
+          <input id="dream-car-variant" class="input" value="${buyer.dreamVariant === '—' ? '' : buyer.dreamVariant}" placeholder="e.g. Diesel AT / EV" />
+        </div>
+        <div>
+          <label class="field-label" for="dream-car-budget">Target On-Road Budget</label>
+          <input id="dream-car-budget" class="input" value="${buyer.dreamBudget === '—' ? '' : buyer.dreamBudget}" placeholder="e.g. ₹15L–₹18L" />
+        </div>
+      </div>
+      <div class="flex justify-between gap-2">
+        <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-emerald">Save Dream Car →</button>
+      </div>
+    </form>
+  `);
+}
+
+function saveDreamCarForm(e) {
+  e.preventDefault();
+  const model = document.getElementById('dream-car-name').value.trim();
+  const variant = document.getElementById('dream-car-variant').value.trim() || 'Preferred Variant';
+  const budget = document.getElementById('dream-car-budget').value.trim() || 'Flexible';
+  closeModal();
+  setDreamCarQuick(model, variant, budget);
 }
 
 function openStartPoolModal() {
@@ -1279,7 +1410,7 @@ function renderAdminOverview() {
 
     <div class="grid-4">
       <div class="card"><div class="text-xs text-muted">Active Geo &amp; Segment Pools</div><div class="font-display text-2xl font-bold mt-1 tabular">${DATA.pools.length}</div></div>
-      <div class="card"><div class="text-xs text-muted">Municipal RTO Zones</div><div class="font-display text-2xl font-bold text-primary mt-1 tabular">${DATA.zones.length}</div></div>
+      <div class="card"><div class="text-xs text-muted">Normal Users (Dream Cars)</div><div class="font-display text-2xl font-bold text-primary mt-1 tabular">${DATA.normalUsers.length}</div></div>
       <div class="card"><div class="text-xs text-muted">Nodal Escrow Held</div><div class="font-display text-2xl font-bold text-emerald mt-1 tabular">${inr(totalEscrow)}</div></div>
       <div class="card"><div class="text-xs text-muted">Verified Dealers</div><div class="font-display text-2xl font-bold mt-1 tabular">${DATA.dealers.filter(d => d.kyc === 'Verified').length} / ${DATA.dealers.length}</div></div>
     </div>
@@ -1434,10 +1565,56 @@ function refundEscrow(escId) {
 }
 
 function renderAdminUsers() {
+  const q = (state.adminUserFilter || '').toLowerCase();
+  const filteredUsers = DATA.normalUsers.filter(u =>
+    !q || u.name.toLowerCase().includes(q) || u.dreamCar.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+  );
+
   return `
-    <h1 class="text-2xl font-bold mb-2">Users &amp; Dealership Verification (RBAC)</h1>
-    <p class="text-sm text-secondary mb-4">Approve dealerships for regional reverse auctions and manage platform access.</p>
+    <h1 class="text-2xl font-bold mb-2">Normal Users (Dream Cars) &amp; Dealership KYC</h1>
+    <p class="text-sm text-secondary mb-5">Track every normal user's chosen Dream Car to launch new geo-pools, and approve dealerships for regional bidding.</p>
+
+    <div class="card mb-5">
+      <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+        <div>
+          <h3 class="text-lg font-bold">Normal Users &amp; Chosen Dream Cars (${filteredUsers.length})</h3>
+          <p class="text-xs text-muted">Live list of buyers and the Dream Car each user selected</p>
+        </div>
+        <input class="input" style="max-width: 280px;" type="text" placeholder="Search user or dream car..." value="${state.adminUserFilter}" oninput="state.adminUserFilter=this.value; renderRoute();" />
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>User</th><th>Contact</th><th>Regional Zone</th><th>Chosen Dream Car</th><th>Budget</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead>
+          <tbody>
+            ${filteredUsers.map(u => {
+              const matchedPool = DATA.pools.find(p => p.model.toLowerCase() === u.dreamCar.toLowerCase());
+              return `
+                <tr>
+                  <td class="font-bold">${u.name}</td>
+                  <td><div class="text-xs">${u.email}</div><div class="text-xs text-muted">${u.phone}</div></td>
+                  <td>${getZone(u.zoneId).zoneName}</td>
+                  <td>
+                    <span class="pill pill-emerald">★ ${u.dreamCar}</span>
+                    <div class="text-xs text-muted mt-1">${u.dreamVariant}</div>
+                  </td>
+                  <td class="tabular">${u.dreamBudget}</td>
+                  <td><span class="pill pill-navy">${u.poolStatus}</span></td>
+                  <td class="text-xs text-muted">${u.updatedAt}</td>
+                  <td>
+                    ${matchedPool
+                      ? `<button class="btn btn-outline btn-sm" onclick="openPool('${matchedPool.id}')">Open Pool</button>`
+                      : `<button class="btn btn-primary btn-sm" onclick="launchPoolFromDreamCar('${u.id}')">+ Launch Pool</button>`}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
+      <h3 class="text-lg font-bold mb-3">Dealership Verification (RBAC)</h3>
       <div class="table-wrap">
         <table class="table">
           <thead><tr><th>Dealership</th><th>Zone</th><th>Brands</th><th>Rating</th><th>KYC Status</th><th>Action</th></tr></thead>
@@ -1461,6 +1638,53 @@ function renderAdminUsers() {
       </div>
     </div>
   `;
+}
+
+function launchPoolFromDreamCar(userId) {
+  const u = DATA.normalUsers.find(x => x.id === userId);
+  if (!u || u.dreamCar === 'Not Chosen Yet') return;
+  const id = 'pool-' + Date.now();
+  DATA.pools.unshift({
+    id,
+    type: 'model',
+    brand: u.dreamCar.split(' ')[0] || 'Custom',
+    model: u.dreamCar,
+    variant: u.dreamVariant || 'Standard',
+    segment: 'Mid-Size SUV',
+    fuel: 'Petrol',
+    budget: '12-18',
+    zoneId: u.zoneId,
+    showroomPrice: 1550000,
+    currentJoined: 1,
+    targetBuyers: 8,
+    closesIn: '6d 23h 59m',
+    tokenAmount: 5000,
+    colorHex: '#1E3A8A',
+    status: 'Active',
+    tiers: [
+      { minBuyers: 3, discount: 20000, label: 'Tier 1' },
+      { minBuyers: 5, discount: 35000, label: 'Tier 2' },
+      { minBuyers: 8, discount: 55000, label: 'Tier 3 (Max)' }
+    ],
+    members: [{ name: u.name, area: getZone(u.zoneId).zoneName, tokenPaid: false, loanPreApproved: false }],
+    winningBid: {
+      dealerName: 'Authorized Zone Dealership',
+      branch: getZone(u.zoneId).zoneName,
+      rating: 4.7,
+      reviews: 320,
+      fleetDiscount: 55000,
+      waiverDiscount: 10000,
+      deliveryDays: 10,
+      fleetManager: 'Zone Fleet Desk',
+      competingDealers: 3,
+      perks: ['Priority Allocation', 'Zero Handling Fee']
+    }
+  });
+  u.poolStatus = 'Pool Created (1/8)';
+  saveNormalUsers();
+  renderSidebar();
+  renderRoute();
+  showToast(`Launched new pool for ${u.name}'s Dream Car: ${u.dreamCar}`);
 }
 
 function approveDealer(dealerId) {
