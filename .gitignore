@@ -1,4 +1,7 @@
 # Exclude local Antigravity MCP config containing API keys
 .agents/
+.vercel/
 .DS_Store
 Thumbs.db
+
+.vercel
